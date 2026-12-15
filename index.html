@@ -44,7 +44,7 @@ footer{text-align:center;color:var(--mut);font-size:15px;padding:24px 16px 40px}
 
 #lock{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:24px;z-index:9}
 #lock[hidden]{display:none}#lock form{max-width:360px;width:100%;text-align:center}#lock h1{font:400 44px/1.1 "Great Vibes",cursive;color:var(--gold);margin:0 0 6px}
-#lock input{width:100%;text-align:center;font-size:24px;letter-spacing:.2em;margin:14px 0 10px}#lock .scan{min-height:54px;font-size:20px}
+#lock input{width:100%;text-align:center;font-size:26px;letter-spacing:.25em;margin:14px 0 10px}#lock .scan{min-height:54px;font-size:20px}
 #lock .err{color:var(--bad);font-weight:700;min-height:1.5em}
 #camwrap{position:relative;margin-top:12px;border-radius:14px;overflow:hidden;background:#000;display:none}
 #camwrap.on{display:block}#camwrap video{display:block;width:100%;max-height:60vh;object-fit:cover}
@@ -53,8 +53,7 @@ footer{text-align:center;color:var(--mut);font-size:15px;padding:24px 16px 40px}
 .who{font-size:15px;color:var(--mut);text-align:center;margin-top:6px}
 </style></head><body>
 <div id="lock"><form id="lf"><h1>Winifred &amp; Williams</h1><p>Reception check-in for ushers</p>
-<input id="pin" inputmode="numeric" autocomplete="off" placeholder="Door PIN" aria-label="Door PIN">
-<input id="by" autocomplete="name" placeholder="Your name (optional)" aria-label="Your name" style="letter-spacing:0;font-size:18px;margin-top:0">
+<input id="pin" inputmode="numeric" autocomplete="off" placeholder="Usher code" aria-label="Your usher code">
 <p class="err" id="lerr"></p><button class="scan">Open check-in</button></form></div>
 <header><span class="mono">W &amp; W</span><h1>Winifred &amp; Williams</h1><p>Reception check-in · Saturday 19 December 2026</p></header>
 <main>
@@ -66,7 +65,7 @@ footer{text-align:center;color:var(--mut);font-size:15px;padding:24px 16px 40px}
 <input id="cam" type="file" accept="image/*" capture="environment" hidden>
 <form class="row" id="f"><input id="q" placeholder="Type a code or guest's name" autocomplete="off" autocapitalize="characters" aria-label="Code or name"><button class="btn">Find</button></form>
 <div id="res" role="status" aria-live="polite"></div>
-<p id="status">Connecting…</p>
+<p id="status">Connecting…</p><p class="who" id="me" hidden>Signed in as <b id="meN"></b> · <a href="#" id="sw">Switch usher</a></p>
 <h3><span>Guest list</span></h3>
 <div class="tabs" id="tabs"><button data-v="all" aria-pressed="true">All</button><button data-v="in" aria-pressed="false">Arrived</button><button data-v="out" aria-pressed="false">Not arrived</button></div>
 <ul id="list"></ul>
@@ -79,7 +78,7 @@ footer{text-align:center;color:var(--mut);font-size:15px;padding:24px 16px 40px}
 const API='https://script.google.com/macros/s/AKfycbz-c-XI_hDlc8GAO_wOS8yJPpkYiSHsQ6HCAZ1F8QzOFLnyLK7Bg8WJxaI8zx0L9OLa/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let G=[],byCode=new Map(),ins={},view='all',filter='',shown=60,cur=null,pin='',by='',queue=[];
+let G=[],byCode=new Map(),ins={},who={},view='all',filter='',shown=60,cur=null,pin='',by='',queue=[];
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 queue=ls('ww-queue')||[];
 const norm=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -90,14 +89,14 @@ function render(){
   const f=filter.toLowerCase();
   let L=G.filter(g=>(view==='all'||(view==='in')===!!ins[g.c])&&(!f||g.n.toLowerCase().includes(f)||norm(g.c).includes(norm(filter))));
   if(view==='in')L.sort((a,b)=>ins[b.c]-ins[a.c]);
-  $('list').innerHTML=L.slice(0,shown).map(g=>`<li data-c="${esc(g.c)}" class="${ins[g.c]?'in':''}"><span class="n">${esc(g.n)}${g.x?' <span class="tag">RSVP only</span>':''}</span><span class="c">${esc(g.c)}</span>${ins[g.c]?`<span class="t">${tm(ins[g.c])}</span>`:''}</li>`).join('');
+  $('list').innerHTML=L.slice(0,shown).map(g=>`<li data-c="${esc(g.c)}" class="${ins[g.c]?'in':''}"><span class="n">${esc(g.n)}${g.x?' <span class="tag">RSVP only</span>':''}</span><span class="c">${esc(g.c)}</span>${ins[g.c]?`<span class="t">${tm(ins[g.c])}${who[g.c]?' · '+esc(who[g.c]):''}</span>`:''}</li>`).join('');
   $('more').hidden=L.length<=shown;count();
 }
 function show(g,msg){
   cur=g;const r=$('res');
   if(!g){r.className='show bad';r.innerHTML=`<h2>Code not found</h2><p class="st bad-t">${esc(msg)}</p><p>Check the code with the guest, or search their name. Ask the couple's representative if they're not on the list.</p>`;return}
   const at=ins[g.c];
-  if(at){r.className='show bad';r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st bad-t">Already checked in at ${tm(at)}</p><p>This code has been used. Confirm the person's identity before letting them in.</p><div class="acts"><button class="btn" id="undo">Undo check-in</button></div>`}
+  if(at){r.className='show bad';r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st bad-t">Already checked in at ${tm(at)}${who[g.c]?' by '+esc(who[g.c]):''}</p><p>This code has been used. Confirm the person's identity before letting them in.</p><div class="acts"><button class="btn" id="undo">Undo check-in</button></div>`}
   else{r.className='show '+(g.x?'warn':'ok');r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st ok-t">${esc(g.c)} · valid${g.x?' · RSVP’d but not on the main guest list':''}</p><div class="acts"><button class="go" id="go">Check in</button><button class="btn" id="cl">Cancel</button></div>`;$('go').focus()}
   r.scrollIntoView({block:'nearest'});
 }
@@ -113,18 +112,18 @@ function lookup(raw){
 async function flush(){
   while(queue.length){
     const j=queue[0];
-    try{const r=await call(j);if(!r.ok&&r.error==='pin'){lockScreen('The door PIN has changed. Enter the new PIN.');return}
-      if(j.action==='checkin'&&r.already&&r.at)ins[j.code]=Math.min(ins[j.code]||r.at,r.at);
+    try{const r=await call(j);if(!r.ok&&r.error==='pin'){lockScreen('That usher code no longer works. Ask the organiser for your code.');return}
+      if(j.action==='checkin'&&r.already&&r.at){ins[j.code]=r.at;if(r.by)who[j.code]=r.by}
       queue.shift();ls('ww-queue',queue)}
     catch(e){status('No signal. Check-ins are saved on this phone and will sync when the signal returns.',1);return}
   }
 }
 async function checkIn(g){
-  const at=Date.now();ins[g.c]=at;render();
+  const at=Date.now();ins[g.c]=at;who[g.c]=by;render();
   const r=$('res');r.className='show ok';r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st ok-t">Checked in at ${tm(at)}. Welcome!</p><div class="acts"><button class="btn" id="undo">Undo</button></div>`;
   queue.push({action:'checkin',code:g.c,at,by});ls('ww-queue',queue);$('q').value='';flush();
 }
-function undo(g){delete ins[g.c];render();show(g);queue.push({action:'undo',code:g.c});ls('ww-queue',queue);flush()}
+function undo(g){delete ins[g.c];delete who[g.c];render();show(g);queue.push({action:'undo',code:g.c});ls('ww-queue',queue);flush()}
 function status(t,bad){const s=$('status');s.textContent=t;s.className=bad?'off':''}
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===view)}
 async function sync(){
@@ -132,20 +131,21 @@ async function sync(){
   await flush();
   try{
     const r=await call({action:'list'});
-    if(!r.ok){if(r.error==='pin')lockScreen('Wrong PIN. Try again.');return}
+    if(!r.ok){if(r.error==='pin')lockScreen('That usher code no longer works. Ask the organiser for your code.');return}
     const pend=new Map(queue.map(j=>[j.code,j]));
-    G=r.guests.map(([c,n,on,at])=>({c,n,x:!on,at}));G.sort((a,b)=>a.x-b.x||a.n.localeCompare(b.n));
+    by=r.usher||by;ls('ww-by',by);$('meN').textContent=by;$('me').hidden=false;
+    G=r.guests.map(([c,n,on,at,b])=>({c,n,x:!on,at,b}));G.sort((a,b)=>a.x-b.x||a.n.localeCompare(b.n));
     byCode=new Map(G.map(g=>[norm(g.c),g]));
-    const next={};for(const g of G)if(g.at)next[g.c]=g.at;
-    for(const [c,j] of pend){if(j.action==='checkin')next[c]=next[c]||j.at;else delete next[c]}
-    ins=next;ls('ww-cache',G.map(g=>[g.c,g.n,g.x?0:1,ins[g.c]||0]));render();
+    const next={},nw={};for(const g of G)if(g.at){next[g.c]=g.at;nw[g.c]=g.b}
+    for(const [c,j] of pend){if(j.action==='checkin'){next[c]=next[c]||j.at;nw[c]=nw[c]||by}else{delete next[c];delete nw[c]}}
+    ins=next;who=nw;ls('ww-cache',G.map(g=>[g.c,g.n,g.x?0:1,ins[g.c]||0,who[g.c]||'']));render();
     status('Live: arrivals are shared with all ushers.'+(queue.length?` ${queue.length} waiting to sync.`:''));
   }catch(e){status('No signal. Check-ins are saved on this phone and will sync when the signal returns.',1)}
 }
-function lockScreen(msg){$('lock').hidden=false;$('lerr').textContent=msg||'';pin='';ls('ww-pin','')}
+function lockScreen(msg){$('lock').hidden=false;$('me').hidden=true;$('lerr').textContent=msg||'';$('pin').value='';pin='';ls('ww-pin','')}
 $('lf').addEventListener('submit',async e=>{
-  e.preventDefault();pin=$('pin').value.trim();by=$('by').value.trim();$('lerr').textContent='Checking…';
-  try{const r=await call({action:'list'});if(!r.ok){$('lerr').textContent='Wrong PIN. Try again.';pin='';return}}
+  e.preventDefault();pin=$('pin').value.trim();$('lerr').textContent='Checking…';
+  try{const r=await call({action:'list'});if(!r.ok){$('lerr').textContent='That usher code isn’t recognised. Check it and try again.';pin='';return}by=r.usher||'';}
   catch(x){$('lerr').textContent='Can’t reach the guest list. Check your connection and try again.';pin='';return}
   ls('ww-pin',pin);ls('ww-by',by);$('lock').hidden=true;sync();
 });
@@ -183,9 +183,10 @@ $('cam').addEventListener('change',async e=>{
   }catch(err){show(null,'Couldn’t read that photo. Type the code instead.')}
 });
 // start
-const cached=ls('ww-cache');if(cached){G=cached.map(([c,n,on,at])=>({c,n,x:!on}));for(const [c,,,at] of cached)if(at)ins[c]=at;byCode=new Map(G.map(g=>[norm(g.c),g]));render()}
+const cached=ls('ww-cache');if(cached){G=cached.map(([c,n,on,at])=>({c,n,x:!on}));for(const [c,,,at,b] of cached)if(at){ins[c]=at;if(b)who[c]=b}byCode=new Map(G.map(g=>[norm(g.c),g]));render()}
 pin=ls('ww-pin')||'';by=ls('ww-by')||'';
-if(pin){$('lock').hidden=true;sync()}else $('pin').focus();
+if(pin){$('lock').hidden=true;if(by){$('meN').textContent=by;$('me').hidden=false}sync()}else $('pin').focus();
+$('sw').addEventListener('click',e=>{e.preventDefault();if(queue.length){status('Wait for check-ins to sync before switching usher.',1);return}lockScreen('')});
 setInterval(sync,8000);addEventListener('online',sync);
 }
 </script>
