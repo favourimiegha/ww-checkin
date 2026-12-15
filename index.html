@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Reception check-in · W &amp; W</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf8,#13272a);--card:light-dark(#fff,#1b3337);--ink:light-dark(#5a2e1a,#f6ece4);--mut:light-dark(#8a6a5a,#b9cbcc);--gold:light-dark(#b08a3e,#e2c27a);--goldbtn:linear-gradient(135deg,#c9a24d,#a8802a);--teal:light-dark(#1f6f78,#5fb3bb);--blush:light-dark(#f6d5db,#4a2b33);--line:light-dark(#ecd9d2,#2d4a4e);--ok:light-dark(#1f6f78,#7fd0d6);--okbg:light-dark(#e3f2f2,#183a3d);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde7e5,#4a1f1c);--warnbg:light-dark(#fbeed2,#3d3218)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{font-variant-numeric:lining-nums;margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Cormorant Garamond",Georgia,serif;overflow-x:clip}
+header{background:var(--card);text-align:center;padding:20px 16px 16px;border-bottom:3px solid var(--blush);box-shadow:inset 0 -1px 0 var(--gold)}
+header h1{font:400 clamp(38px,9vw,52px)/1.05 "Great Vibes",cursive;margin:0;color:var(--gold)}
+header p{margin:4px 0 0;font-weight:700;color:var(--ink)}header .mono{display:block;font:400 30px/1 "Great Vibes",cursive;color:var(--teal);margin-bottom:2px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.count{display:flex;gap:12px;align-items:baseline;justify-content:center;margin:4px 0 14px;flex-wrap:wrap}
+.count b{font-size:46px;line-height:1;color:var(--gold)}
+.bar{height:8px;background:var(--blush);border-radius:4px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .4s}
+button,input{font:inherit;color:inherit}
+.scan{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border:0;border-radius:14px;background:var(--goldbtn);color:#fff;font-size:22px;box-shadow:0 3px 0 light-dark(#e9c3cb,#00000055);font-weight:700;cursor:pointer}
+.scan svg{width:28px;height:28px}
+.row{display:flex;gap:8px;margin-top:12px}
+input{flex:1;min-height:48px;font-size:18px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{min-height:48px;padding:0 18px;border-radius:10px;border:1.5px solid var(--gold);background:transparent;font-weight:700;cursor:pointer}
+#res{margin-top:16px;border-radius:14px;padding:16px;display:none;border:2px solid transparent}
+#res.show{display:block}#res.ok{background:var(--okbg);border-color:var(--ok)}#res.bad{background:var(--badbg);border-color:var(--bad)}#res.warn{background:var(--warnbg);border-color:var(--gold)}
+#res h2{margin:0;font-size:28px;line-height:1.15}#res .st{font-weight:700;font-size:19px;margin:2px 0 0}#res .ok-t{color:var(--ok)}#res .bad-t{color:var(--bad)}
+#res .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.go{min-height:52px;padding:0 22px;border:0;border-radius:10px;background:var(--ok);color:#fff;font-weight:700;font-size:19px;cursor:pointer}
+:root[data-theme=dark] .go{color:#10230f}
+h3{font-weight:700;font-size:20px;color:var(--teal);margin:26px 0 8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tabs button{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}.tabs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+li .n{flex:1;font-weight:600}li .c{color:var(--mut);font-size:15px}li .t{font-size:15px;color:var(--teal);font-weight:700;white-space:nowrap}
+li.in .n::before{content:"✓ ";color:var(--ok)}
+.tag{font-size:13px;border-radius:8px;padding:0 6px;background:var(--blush);color:var(--ink)}
+#status{font-size:15px;color:var(--mut);text-align:center;margin-top:10px}
+#status.off{color:var(--bad);font-weight:700}
+.more{margin:10px auto;display:block}
+footer{text-align:center;color:var(--mut);font-size:15px;padding:24px 16px 40px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+
+#lock{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:24px;z-index:9}
+#lock[hidden]{display:none}#lock form{max-width:360px;width:100%;text-align:center}#lock h1{font:400 44px/1.1 "Great Vibes",cursive;color:var(--gold);margin:0 0 6px}
+#lock input{width:100%;text-align:center;font-size:24px;letter-spacing:.2em;margin:14px 0 10px}#lock .scan{min-height:54px;font-size:20px}
+#lock .err{color:var(--bad);font-weight:700;min-height:1.5em}
+#camwrap{position:relative;margin-top:12px;border-radius:14px;overflow:hidden;background:#000;display:none}
+#camwrap.on{display:block}#camwrap video{display:block;width:100%;max-height:60vh;object-fit:cover}
+#camwrap .frame{position:absolute;inset:18%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+#camwrap .x{position:absolute;top:10px;right:10px;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#fff;color:#5a2e1a;font-weight:700}
+.who{font-size:15px;color:var(--mut);text-align:center;margin-top:6px}
+</style></head><body>
+<div id="lock"><form id="lf"><h1>Winifred &amp; Williams</h1><p>Reception check-in for ushers</p>
+<input id="pin" inputmode="numeric" autocomplete="off" placeholder="Door PIN" aria-label="Door PIN">
+<input id="by" autocomplete="name" placeholder="Your name (optional)" aria-label="Your name" style="letter-spacing:0;font-size:18px;margin-top:0">
+<p class="err" id="lerr"></p><button class="scan">Open check-in</button></form></div>
+<header><span class="mono">W &amp; W</span><h1>Winifred &amp; Williams</h1><p>Reception check-in · Saturday 19 December 2026</p></header>
+<main>
+<div class="count"><b id="cin">0</b><span>of <span id="tot">0</span> guests arrived</span></div>
+<div class="bar"><i id="barI"></i></div>
+<button class="scan" id="scanBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>Scan QR code</button>
+<div id="camwrap"><video id="vid" playsinline muted></video><div class="frame"></div><button class="x" id="stop">Close camera</button></div>
+<label class="who" for="cam" id="photoAlt" hidden>Camera not available? <u>Take a photo of the code instead</u></label>
+<input id="cam" type="file" accept="image/*" capture="environment" hidden>
+<form class="row" id="f"><input id="q" placeholder="Type a code or guest's name" autocomplete="off" autocapitalize="characters" aria-label="Code or name"><button class="btn">Find</button></form>
+<div id="res" role="status" aria-live="polite"></div>
+<p id="status">Connecting…</p>
+<h3><span>Guest list</span></h3>
+<div class="tabs" id="tabs"><button data-v="all" aria-pressed="true">All</button><button data-v="in" aria-pressed="false">Arrived</button><button data-v="out" aria-pressed="false">Not arrived</button></div>
+<ul id="list"></ul>
+<button class="btn more" id="more" hidden>Show more</button>
+</main>
+<footer>Tap a name to check a guest in by hand. Every phone using this page sees the same arrivals.</footer>
+<script src="jsQR.js"></script>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbz-c-XI_hDlc8GAO_wOS8yJPpkYiSHsQ6HCAZ1F8QzOFLnyLK7Bg8WJxaI8zx0L9OLa/exec';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let G=[],byCode=new Map(),ins={},view='all',filter='',shown=60,cur=null,pin='',by='',queue=[];
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+queue=ls('ww-queue')||[];
+const norm=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const tm=t=>t?new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+const call=async(p)=>{const u=new URL(API);u.searchParams.set('pin',pin);for(const k in p)u.searchParams.set(k,p[k]);const r=await fetch(u,{cache:'no-store'});return r.json()};
+function count(){const n=G.filter(g=>ins[g.c]).length;$('cin').textContent=n;$('tot').textContent=G.length;$('barI').style.width=(G.length?n/G.length*100:0)+'%'}
+function render(){
+  const f=filter.toLowerCase();
+  let L=G.filter(g=>(view==='all'||(view==='in')===!!ins[g.c])&&(!f||g.n.toLowerCase().includes(f)||norm(g.c).includes(norm(filter))));
+  if(view==='in')L.sort((a,b)=>ins[b.c]-ins[a.c]);
+  $('list').innerHTML=L.slice(0,shown).map(g=>`<li data-c="${esc(g.c)}" class="${ins[g.c]?'in':''}"><span class="n">${esc(g.n)}${g.x?' <span class="tag">RSVP only</span>':''}</span><span class="c">${esc(g.c)}</span>${ins[g.c]?`<span class="t">${tm(ins[g.c])}</span>`:''}</li>`).join('');
+  $('more').hidden=L.length<=shown;count();
+}
+function show(g,msg){
+  cur=g;const r=$('res');
+  if(!g){r.className='show bad';r.innerHTML=`<h2>Code not found</h2><p class="st bad-t">${esc(msg)}</p><p>Check the code with the guest, or search their name. Ask the couple's representative if they're not on the list.</p>`;return}
+  const at=ins[g.c];
+  if(at){r.className='show bad';r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st bad-t">Already checked in at ${tm(at)}</p><p>This code has been used. Confirm the person's identity before letting them in.</p><div class="acts"><button class="btn" id="undo">Undo check-in</button></div>`}
+  else{r.className='show '+(g.x?'warn':'ok');r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st ok-t">${esc(g.c)} · valid${g.x?' · RSVP’d but not on the main guest list':''}</p><div class="acts"><button class="go" id="go">Check in</button><button class="btn" id="cl">Cancel</button></div>`;$('go').focus()}
+  r.scrollIntoView({block:'nearest'});
+}
+function lookup(raw){
+  const k=norm(raw);if(!k)return;
+  const g=byCode.get(k)||byCode.get('WW'+k);
+  if(g){show(g);return}
+  const m=G.filter(x=>x.n.toLowerCase().includes(raw.toLowerCase().trim()));
+  if(m.length===1){show(m[0]);return}
+  if(m.length>1){filter=raw.trim();view='all';setTabs();shown=60;render();$('res').className='';$('list').scrollIntoView({block:'start'});return}
+  show(null,`“${raw.trim()}” isn't a code on the guest list.`);
+}
+async function flush(){
+  while(queue.length){
+    const j=queue[0];
+    try{const r=await call(j);if(!r.ok&&r.error==='pin'){lockScreen('The door PIN has changed. Enter the new PIN.');return}
+      if(j.action==='checkin'&&r.already&&r.at)ins[j.code]=Math.min(ins[j.code]||r.at,r.at);
+      queue.shift();ls('ww-queue',queue)}
+    catch(e){status('No signal. Check-ins are saved on this phone and will sync when the signal returns.',1);return}
+  }
+}
+async function checkIn(g){
+  const at=Date.now();ins[g.c]=at;render();
+  const r=$('res');r.className='show ok';r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st ok-t">Checked in at ${tm(at)}. Welcome!</p><div class="acts"><button class="btn" id="undo">Undo</button></div>`;
+  queue.push({action:'checkin',code:g.c,at,by});ls('ww-queue',queue);$('q').value='';flush();
+}
+function undo(g){delete ins[g.c];render();show(g);queue.push({action:'undo',code:g.c});ls('ww-queue',queue);flush()}
+function status(t,bad){const s=$('status');s.textContent=t;s.className=bad?'off':''}
+function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===view)}
+async function sync(){
+  if(!pin)return;
+  await flush();
+  try{
+    const r=await call({action:'list'});
+    if(!r.ok){if(r.error==='pin')lockScreen('Wrong PIN. Try again.');return}
+    const pend=new Map(queue.map(j=>[j.code,j]));
+    G=r.guests.map(([c,n,on,at])=>({c,n,x:!on,at}));G.sort((a,b)=>a.x-b.x||a.n.localeCompare(b.n));
+    byCode=new Map(G.map(g=>[norm(g.c),g]));
+    const next={};for(const g of G)if(g.at)next[g.c]=g.at;
+    for(const [c,j] of pend){if(j.action==='checkin')next[c]=next[c]||j.at;else delete next[c]}
+    ins=next;ls('ww-cache',G.map(g=>[g.c,g.n,g.x?0:1,ins[g.c]||0]));render();
+    status('Live: arrivals are shared with all ushers.'+(queue.length?` ${queue.length} waiting to sync.`:''));
+  }catch(e){status('No signal. Check-ins are saved on this phone and will sync when the signal returns.',1)}
+}
+function lockScreen(msg){$('lock').hidden=false;$('lerr').textContent=msg||'';pin='';ls('ww-pin','')}
+$('lf').addEventListener('submit',async e=>{
+  e.preventDefault();pin=$('pin').value.trim();by=$('by').value.trim();$('lerr').textContent='Checking…';
+  try{const r=await call({action:'list'});if(!r.ok){$('lerr').textContent='Wrong PIN. Try again.';pin='';return}}
+  catch(x){$('lerr').textContent='Can’t reach the guest list. Check your connection and try again.';pin='';return}
+  ls('ww-pin',pin);ls('ww-by',by);$('lock').hidden=true;sync();
+});
+$('res').addEventListener('click',e=>{if(!cur)return;if(e.target.id==='go')checkIn(cur);else if(e.target.id==='undo')undo(cur);else if(e.target.id==='cl'){$('res').className='';cur=null}});
+$('f').addEventListener('submit',e=>{e.preventDefault();lookup($('q').value)});
+$('q').addEventListener('input',e=>{if(!e.target.value){filter='';render()}});
+$('list').addEventListener('click',e=>{const li=e.target.closest('li');if(li)show(byCode.get(norm(li.dataset.c)))});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;filter='';shown=60;setTabs();render()});
+$('more').addEventListener('click',()=>{shown+=100;render()});
+// live camera
+let stream=null,raf=0;const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+const det=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
+async function startCam(){
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}
+  catch(e){$('photoAlt').hidden=false;$('cam').click();return}
+  const v=$('vid');v.srcObject=stream;await v.play();$('camwrap').classList.add('on');$('res').className='';tick();
+}
+function stopCam(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('camwrap').classList.remove('on')}
+async function tick(){
+  const v=$('vid');if(!stream)return;
+  if(v.readyState>=2){
+    let txt=null;
+    try{if(det){const r=await det.detect(v);if(r[0])txt=r[0].rawValue}
+      else{const s=Math.min(1,640/v.videoWidth);cv.width=v.videoWidth*s;cv.height=v.videoHeight*s;cx.drawImage(v,0,0,cv.width,cv.height);const q=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);if(q)txt=q.data}}catch(e){}
+    if(txt){stopCam();try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}lookup(txt);return}
+  }
+  raf=requestAnimationFrame(tick);
+}
+$('scanBtn').addEventListener('click',startCam);$('stop').addEventListener('click',stopCam);
+$('cam').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{const bmp=await createImageBitmap(file);let found=null;
+    for(const max of [1000,1600,700]){const s=Math.min(1,max/Math.max(bmp.width,bmp.height));const w=Math.round(bmp.width*s),h=Math.round(bmp.height*s);cv.width=w;cv.height=h;cx.drawImage(bmp,0,0,w,h);const q=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'});if(q&&q.data){found=q.data;break}}
+    if(found)lookup(found);else show(null,'No QR code found in that photo. Hold the phone steady and closer, then try again, or type the code.');
+  }catch(err){show(null,'Couldn’t read that photo. Type the code instead.')}
+});
+// start
+const cached=ls('ww-cache');if(cached){G=cached.map(([c,n,on,at])=>({c,n,x:!on}));for(const [c,,,at] of cached)if(at)ins[c]=at;byCode=new Map(G.map(g=>[norm(g.c),g]));render()}
+pin=ls('ww-pin')||'';by=ls('ww-by')||'';
+if(pin){$('lock').hidden=true;sync()}else $('pin').focus();
+setInterval(sync,8000);addEventListener('online',sync);
+}
+</script>
+</body></html>
