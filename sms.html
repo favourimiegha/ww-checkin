@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Send text · W &amp; W</title>
+<style>
+body{margin:0;font:17px/1.5 Georgia,serif;background:#fffaf8;color:#5a2e1a;display:grid;place-items:center;min-height:100vh;padding:20px;box-sizing:border-box}
+main{max-width:420px;width:100%;text-align:center}h1{color:#b08a3e;font-weight:400;font-size:30px;margin:0 0 6px}
+a.b{display:block;background:linear-gradient(135deg,#c9a24d,#a8802a);color:#fff;text-decoration:none;font-weight:700;font-size:21px;padding:16px;border-radius:14px;margin:18px 0}
+pre{white-space:pre-wrap;text-align:left;background:#fff;border:1px solid #ecd9d2;border-radius:10px;padding:12px;font:15px/1.45 Georgia,serif}
+button{font:inherit;padding:10px 16px;border-radius:10px;border:1.5px solid #b08a3e;background:#fff;color:#5a2e1a}
+</style></head><body><main>
+<h1>Winifred &amp; Williams</h1><p id="to"></p>
+<a class="b" id="go" href="#">Open Messages</a>
+<p>If Messages doesn't open, copy the text below and send it to the number above.</p>
+<pre id="t"></pre><button id="cp">Copy text</button>
+</main>
+<script>
+{
+const p=new URLSearchParams(location.hash.slice(1)),n=p.get('n')||'',t=p.get('t')||'';
+document.getElementById('to').textContent=n?'Text to +'+n:'No number given';
+document.getElementById('t').textContent=t;
+const ios=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document;
+document.getElementById('go').href='sms:+'+n+(ios?'&':'?')+'body='+encodeURIComponent(t);
+document.getElementById('cp').onclick=()=>navigator.clipboard.writeText(t).then(()=>{document.getElementById('cp').textContent='Copied'});
+}
+</script></body></html>
