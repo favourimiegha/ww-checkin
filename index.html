@@ -51,6 +51,13 @@ footer{text-align:center;color:var(--mut);font-size:15px;padding:24px 16px 40px}
 #camwrap .frame{position:absolute;inset:18%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 #camwrap .x{position:absolute;top:10px;right:10px;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#fff;color:#5a2e1a;font-weight:700}
 .who{font-size:15px;color:var(--mut);text-align:center;margin-top:6px}
+.seat{margin:12px 0 4px;padding:12px;border-radius:12px;background:var(--card);border:2px solid var(--gold);text-align:center}
+.seat small{display:block;font-weight:700;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;font-size:14px}
+.seat b{display:block;font:700 clamp(44px,14vw,64px)/1.05 "Cormorant Garamond",Georgia,serif;color:var(--teal)}
+.seat span{display:block;font-weight:600}
+.mv{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.mv select{flex:1;min-height:48px;font:inherit;font-size:17px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
+li .tb{font-size:14px;font-weight:700;border-radius:8px;padding:0 7px;background:var(--teal);color:#fff;white-space:nowrap}
+.tl li{cursor:default}.tl .f{font-size:15px;font-weight:700;white-space:nowrap}.tl .full{color:var(--bad)}.tl .meter{width:70px;height:6px;border-radius:3px;background:var(--blush);overflow:hidden}.tl .meter i{display:block;height:100%;background:var(--gold)}
 </style></head><body>
 <div id="lock"><form id="lf"><h1>Winifred &amp; Williams</h1><p>Reception check-in for ushers</p>
 <input id="pin" inputmode="numeric" autocomplete="off" placeholder="Usher code" aria-label="Your usher code">
@@ -67,36 +74,45 @@ footer{text-align:center;color:var(--mut);font-size:15px;padding:24px 16px 40px}
 <div id="res" role="status" aria-live="polite"></div>
 <p id="status">Connecting…</p><p class="who" id="me" hidden>Signed in as <b id="meN"></b> · <a href="#" id="sw">Switch usher</a></p>
 <h3><span>Guest list</span></h3>
-<div class="tabs" id="tabs"><button data-v="all" aria-pressed="true">All</button><button data-v="in" aria-pressed="false">Arrived</button><button data-v="out" aria-pressed="false">Not arrived</button></div>
+<div class="tabs" id="tabs"><button data-v="all" aria-pressed="true">All</button><button data-v="in" aria-pressed="false">Arrived</button><button data-v="out" aria-pressed="false">Not arrived</button><button data-v="tables" aria-pressed="false">Tables</button></div>
 <ul id="list"></ul>
 <button class="btn more" id="more" hidden>Show more</button>
 </main>
-<footer>Tap a name to check a guest in by hand. Every phone using this page sees the same arrivals.</footer>
+<footer>Tap a name to check a guest in by hand. Each guest is given a table when they check in. Every phone using this page sees the same arrivals and tables.</footer>
 <script src="jsQR.js"></script>
 <script>
 {
 const API='https://script.google.com/macros/s/AKfycbz-c-XI_hDlc8GAO_wOS8yJPpkYiSHsQ6HCAZ1F8QzOFLnyLK7Bg8WJxaI8zx0L9OLa/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let G=[],byCode=new Map(),ins={},who={},view='all',filter='',shown=60,cur=null,pin='',by='',queue=[];
+let G=[],byCode=new Map(),ins={},who={},tbl={},T=[],view='all',filter='',shown=60,cur=null,pin='',by='',queue=[];
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 queue=ls('ww-queue')||[];
 const norm=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const tm=t=>t?new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
 const call=async(p)=>{const u=new URL(API);u.searchParams.set('pin',pin);for(const k in p)u.searchParams.set(k,p[k]);const r=await fetch(u,{cache:'no-store'});return r.json()};
 function count(){const n=G.filter(g=>ins[g.c]).length;$('cin').textContent=n;$('tot').textContent=G.length;$('barI').style.width=(G.length?n/G.length*100:0)+'%'}
+const tl=id=>/^V/.test(id)?'VIP Table '+esc(String(id).slice(1)):'Table '+esc(id);
+function seatHTML(g){const t=tbl[g.c];if(t===undefined)return `<div class="seat"><small>Table</small><b>…</b><span>Finding a table. It shows once this phone syncs.</span></div>`;if(!t)return `<div class="seat"><small>Table</small><b>?</b><span>All tables are full. Please seat this guest yourself, then set the table below.</span></div>`;const x=T.find(r=>r[0]===t);return `<div class="seat"><small>Please seat at</small><b>${tl(t)}</b><span>${x?esc(x[1]):''}</span></div>`}
+function moveHTML(g){if(!T.length)return '';return `<div class="mv"><label for="mvSel" class="c">Change table</label><select id="mvSel">${T.map(([id,cat,seats,used])=>`<option value="${esc(id)}"${tbl[g.c]===id?' selected':''}>${tl(id)} · ${esc(cat)} · ${Math.max(0,seats-used)} free</option>`).join('')}</select><button class="btn" id="mvGo">Move</button></div>`}
+function renderTables(){
+  $('list').className='tl';$('more').hidden=true;
+  $('list').innerHTML=T.length?T.map(([id,cat,seats,used])=>{const names=G.filter(g=>ins[g.c]&&tbl[g.c]===id).map(g=>g.n);return `<li><span class="n">${tl(id)}<br><span class="c">${esc(cat)}${names.length?' · '+esc(names.join(', ')):''}</span></span><span class="meter"><i style="width:${seats?Math.min(100,used/seats*100):0}%"></i></span><span class="f${used>=seats?' full':''}">${used}/${seats}</span></li>`}).join(''):'<li>Tables appear once this phone connects.</li>';count();
+}
 function render(){
+  if(view==='tables'){renderTables();return}
+  $('list').className='';
   const f=filter.toLowerCase();
   let L=G.filter(g=>(view==='all'||(view==='in')===!!ins[g.c])&&(!f||g.n.toLowerCase().includes(f)||norm(g.c).includes(norm(filter))));
   if(view==='in')L.sort((a,b)=>ins[b.c]-ins[a.c]);
-  $('list').innerHTML=L.slice(0,shown).map(g=>`<li data-c="${esc(g.c)}" class="${ins[g.c]?'in':''}"><span class="n">${esc(g.n)}${g.x?' <span class="tag">RSVP only</span>':''}</span><span class="c">${esc(g.c)}</span>${ins[g.c]?`<span class="t">${tm(ins[g.c])}${who[g.c]?' · '+esc(who[g.c]):''}</span>`:''}</li>`).join('');
+  $('list').innerHTML=L.slice(0,shown).map(g=>`<li data-c="${esc(g.c)}" class="${ins[g.c]?'in':''}"><span class="n">${esc(g.n)}${g.x?' <span class="tag">RSVP only</span>':''}</span><span class="c">${esc(g.c)}</span>${ins[g.c]&&tbl[g.c]?`<span class="tb">${/^V/.test(tbl[g.c])?'VIP '+esc(tbl[g.c].slice(1)):'T'+esc(tbl[g.c])}</span>`:''}${ins[g.c]?`<span class="t">${tm(ins[g.c])}${who[g.c]?' · '+esc(who[g.c]):''}</span>`:''}</li>`).join('');
   $('more').hidden=L.length<=shown;count();
 }
 function show(g,msg){
-  cur=g;const r=$('res');
+  cur=g;const r=$('res');r.dataset.m='';
   if(!g){r.className='show bad';r.innerHTML=`<h2>Code not found</h2><p class="st bad-t">${esc(msg)}</p><p>Check the code with the guest, or search their name. Ask the couple's representative if they're not on the list.</p>`;return}
   const at=ins[g.c];
-  if(at){r.className='show bad';r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st bad-t">Already checked in at ${tm(at)}${who[g.c]?' by '+esc(who[g.c]):''}</p><p>This code has been used. Confirm the person's identity before letting them in.</p><div class="acts"><button class="btn" id="undo">Undo check-in</button></div>`}
+  if(at){r.className='show bad';r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st bad-t">Already checked in at ${tm(at)}${who[g.c]?' by '+esc(who[g.c]):''}</p>${seatHTML(g)}<p>This code has been used. Confirm the person's identity before letting them in.</p>${moveHTML(g)}<div class="acts"><button class="btn" id="undo">Undo check-in</button></div>`}
   else{r.className='show '+(g.x?'warn':'ok');r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st ok-t">${esc(g.c)} · valid${g.x?' · RSVP’d but not on the main guest list':''}</p><div class="acts"><button class="go" id="go">Check in</button><button class="btn" id="cl">Cancel</button></div>`;$('go').focus()}
   r.scrollIntoView({block:'nearest'});
 }
@@ -114,16 +130,24 @@ async function flush(){
     const j=queue[0];
     try{const r=await call(j);if(!r.ok&&r.error==='pin'){lockScreen('That usher code no longer works. Ask the organiser for your code.');return}
       if(j.action==='checkin'&&r.already&&r.at){ins[j.code]=r.at;if(r.by)who[j.code]=r.by}
+      if(j.action==='checkin'&&r.ok){tbl[j.code]=r.table||'';if(r.tables)T=r.tables;if(cur&&cur.c===j.code&&$('res').dataset.m==='in')seated(cur);render()}
+      if(j.action==='undo'&&r.tables)T=r.tables;
       queue.shift();ls('ww-queue',queue)}
     catch(e){status('No signal. Check-ins are saved on this phone and will sync when the signal returns.',1);return}
   }
 }
-async function checkIn(g){
-  const at=Date.now();ins[g.c]=at;who[g.c]=by;render();
-  const r=$('res');r.className='show ok';r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st ok-t">Checked in at ${tm(at)}. Welcome!</p><div class="acts"><button class="btn" id="undo">Undo</button></div>`;
+async function seated(g){const r=$('res');r.dataset.m='in';r.className='show ok';r.innerHTML=`<h2>${esc(g.n)}</h2><p class="st ok-t">Checked in at ${tm(ins[g.c])}. Welcome!</p>${seatHTML(g)}${tbl[g.c]!==undefined?moveHTML(g):''}<div class="acts"><button class="btn" id="undo">Undo</button></div>`}
+async function moveTo(g,t){
+  const r=$('res');const b=$('mvGo');if(b){b.disabled=true;b.textContent='Moving…'}
+  try{const x=await call({action:'move',code:g.c,table:t});if(!x.ok)throw 0;tbl[g.c]=x.table;if(x.tables)T=x.tables;render();seated(g)}
+  catch(e){if(b){b.disabled=false;b.textContent='Move'}status('Couldn’t change the table. Check the signal and try again.',1)}
+}
+function checkIn(g){
+  const at=Date.now();ins[g.c]=at;who[g.c]=by;delete tbl[g.c];render();
+  seated(g);
   queue.push({action:'checkin',code:g.c,at,by});ls('ww-queue',queue);$('q').value='';flush();
 }
-function undo(g){delete ins[g.c];delete who[g.c];render();show(g);queue.push({action:'undo',code:g.c});ls('ww-queue',queue);flush()}
+function undo(g){delete ins[g.c];delete who[g.c];delete tbl[g.c];$('res').dataset.m='';render();show(g);queue.push({action:'undo',code:g.c});ls('ww-queue',queue);flush()}
 function status(t,bad){const s=$('status');s.textContent=t;s.className=bad?'off':''}
 function setTabs(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===view)}
 async function sync(){
@@ -134,11 +158,12 @@ async function sync(){
     if(!r.ok){if(r.error==='pin')lockScreen('That usher code no longer works. Ask the organiser for your code.');return}
     const pend=new Map(queue.map(j=>[j.code,j]));
     by=r.usher||by;ls('ww-by',by);$('meN').textContent=by;$('me').hidden=false;
-    G=r.guests.map(([c,n,on,at,b])=>({c,n,x:!on,at,b}));G.sort((a,b)=>a.x-b.x||a.n.localeCompare(b.n));
+    G=r.guests.map(([c,n,on,at,b,t,k])=>({c,n,x:!on,at,b,t,k}));if(r.tables)T=r.tables;G.sort((a,b)=>a.x-b.x||a.n.localeCompare(b.n));
     byCode=new Map(G.map(g=>[norm(g.c),g]));
-    const next={},nw={};for(const g of G)if(g.at){next[g.c]=g.at;nw[g.c]=g.b}
-    for(const [c,j] of pend){if(j.action==='checkin'){next[c]=next[c]||j.at;nw[c]=nw[c]||by}else{delete next[c];delete nw[c]}}
-    ins=next;who=nw;ls('ww-cache',G.map(g=>[g.c,g.n,g.x?0:1,ins[g.c]||0,who[g.c]||'']));render();
+    const next={},nw={},nt={};for(const g of G)if(g.at){next[g.c]=g.at;nw[g.c]=g.b;nt[g.c]=g.t||''}
+    for(const [c,j] of pend){if(j.action==='checkin'){next[c]=next[c]||j.at;nw[c]=nw[c]||by}else{delete next[c];delete nw[c];delete nt[c]}}
+    ins=next;who=nw;tbl=nt;ls('ww-cache',G.map(g=>[g.c,g.n,g.x?0:1,ins[g.c]||0,who[g.c]||'',tbl[g.c]||'']));ls('ww-tables',T);render();
+    if(cur&&$('res').dataset.m==='in'&&!document.activeElement.closest('.mv'))seated(cur);
     status('Live: arrivals are shared with all ushers.'+(queue.length?` ${queue.length} waiting to sync.`:''));
   }catch(e){status('No signal. Check-ins are saved on this phone and will sync when the signal returns.',1)}
 }
@@ -149,10 +174,10 @@ $('lf').addEventListener('submit',async e=>{
   catch(x){$('lerr').textContent='Can’t reach the guest list. Check your connection and try again.';pin='';return}
   ls('ww-pin',pin);ls('ww-by',by);$('lock').hidden=true;sync();
 });
-$('res').addEventListener('click',e=>{if(!cur)return;if(e.target.id==='go')checkIn(cur);else if(e.target.id==='undo')undo(cur);else if(e.target.id==='cl'){$('res').className='';cur=null}});
+$('res').addEventListener('click',e=>{if(!cur)return;if(e.target.id==='mvGo'){moveTo(cur,$('mvSel').value);return}if(e.target.id==='go')checkIn(cur);else if(e.target.id==='undo')undo(cur);else if(e.target.id==='cl'){$('res').className='';cur=null}});
 $('f').addEventListener('submit',e=>{e.preventDefault();lookup($('q').value)});
 $('q').addEventListener('input',e=>{if(!e.target.value){filter='';render()}});
-$('list').addEventListener('click',e=>{const li=e.target.closest('li');if(li)show(byCode.get(norm(li.dataset.c)))});
+$('list').addEventListener('click',e=>{const li=e.target.closest('li');if(li&&li.dataset.c)show(byCode.get(norm(li.dataset.c)))});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;filter='';shown=60;setTabs();render()});
 $('more').addEventListener('click',()=>{shown+=100;render()});
 // live camera
@@ -183,7 +208,7 @@ $('cam').addEventListener('change',async e=>{
   }catch(err){show(null,'Couldn’t read that photo. Type the code instead.')}
 });
 // start
-const cached=ls('ww-cache');if(cached){G=cached.map(([c,n,on,at])=>({c,n,x:!on}));for(const [c,,,at,b] of cached)if(at){ins[c]=at;if(b)who[c]=b}byCode=new Map(G.map(g=>[norm(g.c),g]));render()}
+T=ls('ww-tables')||[];const cached=ls('ww-cache');if(cached){G=cached.map(([c,n,on,at])=>({c,n,x:!on}));for(const [c,,,at,b,t] of cached)if(at){ins[c]=at;if(b)who[c]=b;tbl[c]=t||''}byCode=new Map(G.map(g=>[norm(g.c),g]));render()}
 pin=ls('ww-pin')||'';by=ls('ww-by')||'';
 if(pin){$('lock').hidden=true;if(by){$('meN').textContent=by;$('me').hidden=false}sync()}else $('pin').focus();
 $('sw').addEventListener('click',e=>{e.preventDefault();if(queue.length){status('Wait for check-ins to sync before switching usher.',1);return}lockScreen('')});
