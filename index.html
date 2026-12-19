@@ -85,7 +85,7 @@ li .tb{font-size:14px;font-weight:700;border-radius:8px;padding:0 7px;background
 const API='https://script.google.com/macros/s/AKfycbz-c-XI_hDlc8GAO_wOS8yJPpkYiSHsQ6HCAZ1F8QzOFLnyLK7Bg8WJxaI8zx0L9OLa/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let G=[],byCode=new Map(),ins={},who={},tbl={},T=[],view='all',filter='',shown=60,cur=null,pin='',by='',queue=[];
+let G=[],byCode=new Map(),ins={},who={},tbl={},full={},T=[],view='all',filter='',shown=60,cur=null,pin='',by='',queue=[];
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 queue=ls('ww-queue')||[];
 const norm=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -93,7 +93,7 @@ const tm=t=>t?new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'
 const call=async(p)=>{const u=new URL(API);u.searchParams.set('pin',pin);for(const k in p)u.searchParams.set(k,p[k]);const r=await fetch(u,{cache:'no-store'});return r.json()};
 function count(){const n=G.filter(g=>ins[g.c]).length;$('cin').textContent=n;$('tot').textContent=G.length;$('barI').style.width=(G.length?n/G.length*100:0)+'%'}
 const tl=id=>/^V/.test(id)?'VIP Table '+esc(String(id).slice(1)):'Table '+esc(id);
-function seatHTML(g){if(!T.length)return '';const t=tbl[g.c];if(t===undefined)return `<div class="seat"><small>Table</small><b>…</b><span>Finding a table. It shows once this phone syncs.</span></div>`;if(!t)return `<div class="seat"><small>Table</small><b>?</b><span>All tables are full. Please seat this guest yourself, then set the table below.</span></div>`;const x=T.find(r=>r[0]===t);return `<div class="seat"><small>Please seat at</small><b>${tl(t)}</b><span>${x?esc(x[1]):''}</span></div>`}
+function seatHTML(g){if(!T.length)return '';const t=tbl[g.c];if(t===undefined)return `<div class="seat"><small>Table</small><b>…</b><span>Finding a table. It shows once this phone syncs.</span></div>`;if(!t)return full[g.c]?`<div class="seat"><small>Table</small><b>?</b><span>All tables are full. Please seat this guest yourself, then set the table below.</span></div>`:`<div class="seat"><small>Table</small><b>–</b><span>No table recorded yet. Choose one below and tap Move.</span></div>`;const x=T.find(r=>r[0]===t);return `<div class="seat"><small>Please seat at</small><b>${tl(t)}</b><span>${x?esc(x[1]):''}</span></div>`}
 function moveHTML(g){if(!T.length)return '';return `<div class="mv"><label for="mvSel" class="c">Change table</label><select id="mvSel">${T.map(([id,cat,seats,used])=>`<option value="${esc(id)}"${tbl[g.c]===id?' selected':''}>${tl(id)} · ${esc(cat)} · ${Math.max(0,seats-used)} free</option>`).join('')}</select><button class="btn" id="mvGo">Move</button></div>`}
 function renderTables(){
   $('list').className='tl';$('more').hidden=true;
@@ -130,7 +130,7 @@ async function flush(){
     const j=queue[0];
     try{const r=await call(j);if(!r.ok&&r.error==='pin'){lockScreen('That usher code no longer works. Ask the organiser for your code.');return}
       if(j.action==='checkin'&&r.already&&r.at){ins[j.code]=r.at;if(r.by)who[j.code]=r.by}
-      if(j.action==='checkin'&&r.ok&&r.table!==undefined){tbl[j.code]=r.table||'';if(r.tables)T=r.tables;if(cur&&cur.c===j.code&&$('res').dataset.m==='in')seated(cur);render()}
+      if(j.action==='checkin'&&r.ok&&r.table!==undefined){tbl[j.code]=r.table||'';full[j.code]=!!r.full;if(r.tables)T=r.tables;if(cur&&cur.c===j.code&&$('res').dataset.m==='in')seated(cur);render()}
       if(j.action==='undo'&&r.tables)T=r.tables;
       queue.shift();ls('ww-queue',queue)}
     catch(e){status('No signal. Check-ins are saved on this phone and will sync when the signal returns.',1);return}
